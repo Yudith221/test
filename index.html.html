@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Group Booking Cloud - Multi Same Name Support</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            @page { size: landscape; margin: 1cm; }
+            .no-print { display: none !important; }
+            body { background: white !important; padding: 0 !important; }
+            .container-box { box-shadow: none !important; border: none !important; width: 100% !important; max-width: 100% !important; }
+            .print-summary { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+            .summary-card { border: 1px solid #e2e8f0 !important; padding: 10px !important; border-radius: 8px !important; text-align: center; }
+            .table-container { overflow: visible !important; }
+            table { width: 100% !important; border-collapse: collapse !important; table-layout: fixed !important; font-size: 7pt !important; }
+            th, td { border: 0.5pt solid #000 !important; padding: 2px !important; height: 25px !important; }
+            .bg-blue-500 { background-color: #3b82f6 !important; -webkit-print-color-adjust: exact; }
+            .bg-slate-800 { background-color: #1e293b !important; color: white !important; -webkit-print-color-adjust: exact; }
+            .bg-red-700 { background-color: #b91c1c !important; color: white !important; -webkit-print-color-adjust: exact; }
+        }
+        th { border: 1px solid #334155; padding: 4px; font-size: 10px; }
+        td { border: 1px solid #e2e8f0; text-align: center; height: 32px; }
+    </style>
+</head>
+<body class="bg-slate-50 p-4 font-sans text-gray-800">
+
+    <div class="max-w-[100%] mx-auto bg-white p-6 rounded-2xl shadow-xl border border-blue-100 container-box">
+        
+        <div class="flex flex-col lg:flex-row justify-between items-center gap-4 mb-6">
+            <div>
+                <h1 class="text-3xl font-black text-blue-900 tracking-tighter uppercase">GROUP BOOKING CLOUD</h1>
+                <p id="printSubtitle" class="text-sm text-gray-400 italic font-medium">Laporan Reservasi Grup</p>
+            </div>
+            
+            <div class="flex flex-wrap gap-2 items-center no-print">
+                <input type="text" id="filterSearch" onkeyup="renderAll()" placeholder="🔍 Cari nama grup..." class="border p-2 rounded-lg text-sm w-48 shadow-sm">
+                <select id="monthSelect" onchange="renderAll()" class="border p-2 rounded-lg text-sm font-bold bg-blue-600 text-white shadow-md cursor-pointer">
+                    <option value="0">Januari</option><option value="1">Februari</option><option value="2">Maret</option>
+                    <option value="3">April</option><option value="4">Mei</option><option value="5">Juni</option>
+                    <option value="6">Juli</option><option value="7">Agustus</option><option value="8">September</option>
+                    <option value="9">Oktober</option><option value="10">November</option><option value="11">Desember</option>
+                </select>
+                <select id="yearSelect" onchange="renderAll()" class="border p-2 rounded-lg text-sm font-bold bg-white shadow-sm cursor-pointer"></select>
+                <button onclick="window.print()" class="bg-slate-700 text-white px-4 py-2 rounded-lg font-bold hover:bg-black transition-all text-sm ml-2">🖨️ Cetak Lengkap</button>
+            </div>
+        </div>
+        
+        <form id="bookingForm" onsubmit="saveData(event)" class="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-8 bg-blue-50 p-5 rounded-xl border border-blue-100 no-print">
+            <div class="flex flex-col"><label class="text-[10px] font-bold text-blue-700 mb-1">Nama Grup</label><input type="text" id="groupName" class="border p-2 rounded-lg shadow-sm" required></div>
+            <div class="flex flex-col"><label class="text-[10px] font-bold text-blue-700 mb-1">Check-In</label><input type="date" id="checkIn" class="border p-2 rounded-lg shadow-sm" required></div>
+            <div class="flex flex-col"><label class="text-[10px] font-bold text-blue-700 mb-1">Check-Out</label><input type="date" id="checkOut" class="border p-2 rounded-lg shadow-sm" required></div>
+            <div class="flex flex-col"><label class="text-[10px] font-bold text-blue-700 mb-1">Jumlah Kamar</label><input type="number" id="roomCount" class="border p-2 rounded-lg shadow-sm" required></div>
+            <div class="flex flex-col"><label class="text-[10px] font-bold text-blue-700 mb-1">Tipe Kamar</label>
+                <select id="roomType" class="border p-2 rounded-lg shadow-sm cursor-pointer">
+                    <option value="superior">Superior</option>
+                    <option value="deluxe">Deluxe</option>
+                    <option value="suite">Suite</option>
+                </select>
+            </div>
+            <div class="flex flex-col"><label class="text-[10px] font-bold text-red-600 mb-1">Cut-Off Date (Opsional)</label><input type="date" id="codDate" class="border p-2 rounded-lg shadow-sm border-red-200"></div>
+            <div class="flex items-end">
+                <button type="submit" id="submitBtn" class="w-full bg-blue-600 text-white font-bold h-11 rounded-lg shadow-lg hover:scale-[1.02] transition-all">Simpan Data</button>
+            </div>
+        </form>
+
+        <div class="grid grid-cols-3 gap-4 mb-6 print-summary">
+            <div class="bg-white border-l-8 border-green-500 p-4 rounded-xl shadow-md flex justify-between items-center summary-card">
+                <div><p class="text-[10px] text-gray-500 font-bold uppercase mb-1">Superior Avail</p><h3 class="text-3xl font-black" id="sup-info">61</h3></div>
+                <div class="bg-green-50 p-2 rounded-full text-xl no-print">🏠</div>
+            </div>
+            <div class="bg-white border-l-8 border-orange-500 p-4 rounded-xl shadow-md flex justify-between items-center summary-card">
+                <div><p class="text-[10px] text-gray-500 font-bold uppercase mb-1">Deluxe Avail</p><h3 class="text-3xl font-black" id="del-info">60</h3></div>
+                <div class="bg-orange-50 p-2 rounded-full text-xl no-print">🏢</div>
+            </div>
+            <div class="bg-white border-l-8 border-purple-500 p-4 rounded-xl shadow-md flex justify-between items-center summary-card">
+                <div><p class="text-[10px] text-gray-500 font-bold uppercase mb-1">Suite Avail</p><h3 class="text-3xl font-black" id="sui-info">4</h3></div>
+                <div class="bg-purple-50 p-2 rounded-full text-xl no-print">👑</div>
+            </div>
+        </div>
+
+        <div class="table-container overflow-x-auto rounded-xl border border-gray-200 shadow-2xl bg-white">
+            <table class="w-full text-[11px] table-fixed min-w-[1200px]">
+                <thead id="table-head" class="bg-slate-800 text-white"></thead>
+                <tbody id="booking-body" class="bg-white text-gray-700"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let bookings = JSON.parse(localStorage.getItem('hotel_local_db')) || [];
+        let editingId = null;
+
+        function initNav() {
+            const yearSelect = document.getElementById('yearSelect');
+            const curY = new Date().getFullYear();
+            for(let i=0; i<4; i++) {
+                let opt = document.createElement('option');
+                opt.value = curY + i; opt.innerText = curY + i;
+                yearSelect.appendChild(opt);
+            }
+            document.getElementById('monthSelect').value = new Date().getMonth();
+        }
+
+        window.saveData = (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            
+            // Gunakan ID unik berbasis milidetik agar nama sama tidak tabrakan
+            const uniqueId = editingId || "id_" + Date.now() + Math.random().toString(36).substr(2, 9);
+
+            const data = {
+                id: uniqueId,
+                name: document.getElementById('groupName').value,
+                cin: document.getElementById('checkIn').value,
+                cout: document.getElementById('checkOut').value,
+                rooms: parseInt(document.getElementById('roomCount').value),
+                type: document.getElementById('roomType').value,
+                cod: document.getElementById('codDate').value || ""
+            };
+
+            if (editingId) {
+                bookings = bookings.map(b => b.id === editingId ? data : b);
+                editingId = null;
+                btn.innerText = "Simpan Data";
+                btn.classList.replace('bg-orange-500', 'bg-blue-600');
+            } else {
+                bookings.push(data);
+            }
+
+            localStorage.setItem('hotel_local_db', JSON.stringify(bookings));
+            document.getElementById('bookingForm').reset();
+            renderAll();
+        };
+
+        window.editBooking = (id) => {
+            const b = bookings.find(x => x.id === id);
+            if(!b) return;
+            document.getElementById('groupName').value = b.name;
+            document.getElementById('checkIn').value = b.cin;
+            document.getElementById('checkOut').value = b.cout;
+            document.getElementById('roomCount').value = b.rooms;
+            document.getElementById('roomType').value = b.type;
+            document.getElementById('codDate').value = b.cod;
+            
+            editingId = id;
+            const btn = document.getElementById('submitBtn');
+            btn.innerText = "Update Data (Mode Edit)";
+            btn.classList.replace('bg-blue-600', 'bg-orange-500');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.deleteBooking = (id) => {
+            if(confirm('Hapus booking ini?')) {
+                bookings = bookings.filter(b => b.id !== id);
+                localStorage.setItem('hotel_local_db', JSON.stringify(bookings));
+                renderAll();
+            }
+        };
+
+        function renderAll() {
+            const month = parseInt(document.getElementById('monthSelect').value);
+            const year = parseInt(document.getElementById('yearSelect').value);
+            const search = document.getElementById('filterSearch').value.toLowerCase();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            
+            document.getElementById('printSubtitle').innerText = `Laporan Periode: ${monthNames[month]} ${year}`;
+
+            let headHtml = `<tr><th class="w-8 no-print">X</th><th class="w-44">Grup</th><th class="w-12">Rms</th><th class="w-12">Tipe</th><th class="bg-red-700 w-24">COD</th>`;
+            for (let d = 1; d <= daysInMonth; d++) headHtml += `<th class="w-6 border text-[9px]">${d}</th>`;
+            headHtml += `</tr>`;
+            document.getElementById('table-head').innerHTML = headHtml;
+
+            const tbody = document.getElementById('booking-body');
+            tbody.innerHTML = '';
+            
+            // Filter hanya berdasarkan nama (pencarian), bukan berdasarkan identitas unik
+            const filtered = bookings.filter(b => b.name.toLowerCase().includes(search));
+
+            filtered.filter(b => {
+                const bDate = new Date(b.cin);
+                return bDate.getMonth() === month && bDate.getFullYear() === year;
+            })
+            .sort((a,b) => new Date(a.cin) - new Date(b.cin))
+            .forEach(b => {
+                const displayCod = b.cod ? b.cod.split('-').reverse().join('/') : "-";
+                let row = `<tr>
+                    <td class="no-print"><button onclick="deleteBooking('${b.id}')" class="text-red-500 font-bold">×</button></td>
+                    <td onclick="editBooking('${b.id}')" class="text-left px-2 font-bold text-blue-700 underline cursor-pointer truncate uppercase">${b.name}</td>
+                    <td class="font-bold">${b.rooms}</td>
+                    <td class="text-[9px] uppercase font-semibold text-gray-500">${b.type.substring(0,3)}</td>
+                    <td class="bg-red-50 text-[10px] text-red-600 font-bold">${displayCod}</td>`;
+
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const dStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                    const active = (dStr >= b.cin && dStr < b.cout);
+                    row += `<td class="${active ? 'bg-blue-500' : 'border-gray-50'}"></td>`;
+                }
+                tbody.innerHTML += row + `</tr>`;
+            });
+
+            // Perhitungan Stok
+            const inventory = { superior: 61, deluxe: 60, suite: 4 };
+            let occupied = { superior: 0, deluxe: 0, suite: 0 };
+            bookings.forEach(b => {
+                const bDate = new Date(b.cin);
+                if(bDate.getMonth() === month && bDate.getFullYear() === year) {
+                    occupied[b.type] += b.rooms;
+                }
+            });
+
+            const updateInfo = (id, cur, total) => {
+                const el = document.getElementById(id);
+                const res = total - cur;
+                el.innerText = res;
+                el.style.color = res < 0 ? "#dc2626" : "inherit";
+            };
+            updateInfo('sup-info', occupied.superior, inventory.superior);
+            updateInfo('del-info', occupied.deluxe, inventory.deluxe);
+            updateInfo('sui-info', occupied.suite, inventory.suite);
+        }
+
+        window.onload = () => { initNav(); renderAll(); };
+    </script>
+</body>
+</html>
